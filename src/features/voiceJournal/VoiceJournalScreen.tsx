@@ -5,6 +5,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { formatDuration, RecordingScreen } from '../recording/RecordingScreen';
 import type { RecordedAudio } from '../recording/RecordingScreen';
 import { VoiceNoteCard } from './components/VoiceNoteCard';
+import { PlaybackBar } from './components/PlaybackBar';
 import { loadVoiceNotes, storeVoiceNote } from './voiceNoteStorage';
 import type { VoiceNote } from './voiceNoteStorage';
 
@@ -18,6 +19,7 @@ export default function VoiceJournalScreen() {
     const [search, setSearch] = useState('');
     const [showRecording, setShowRecording] = useState(false);
     const [notes, setNotes] = useState<VoiceNote[]>([]);
+    const [selectedNote, setSelectedNote] = useState<VoiceNote | null>(null);
     const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
     const [loadAttempt, setLoadAttempt] = useState(0);
     const searchText = search.trim().toLowerCase();
@@ -85,9 +87,19 @@ export default function VoiceJournalScreen() {
                             name={item.name}
                             date={dateFormat.format(item.createdAt)}
                             length={formatDuration(item.durationMillis)}
+                            selected={selectedNote?.uri === item.uri}
+                            onPress={() => setSelectedNote(item)}
                         />
                     )}
                 />
+
+                {selectedNote && (
+                    <PlaybackBar
+                        key={selectedNote.uri}
+                        note={selectedNote}
+                        onClose={() => setSelectedNote(null)}
+                    />
+                )}
 
                 <Pressable
                     accessibilityRole="button"
@@ -98,6 +110,7 @@ export default function VoiceJournalScreen() {
                             setLoadAttempt((attempt) => attempt + 1);
                             return;
                         }
+                        setSelectedNote(null);
                         setShowRecording(true);
                     }}
                     style={styles.recordButton}

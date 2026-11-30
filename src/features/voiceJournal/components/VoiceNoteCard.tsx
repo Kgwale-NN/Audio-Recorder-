@@ -1,22 +1,28 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 type VoiceNoteCardProps = {
-  name: string,
-  date: string,
-length: string
+  name: string;
+  date: string;
+  length: string;
+  selected: boolean;
+  onPress: () => void;
+};
 
-}
-
-export function VoiceNoteCard({ name, date, length }: VoiceNoteCardProps) {
+export function VoiceNoteCard({ name, date, length, selected, onPress }: VoiceNoteCardProps) {
   return (
-    <View style={styles.card}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.card, selected && styles.selectedCard]}
+    >
       <View style={styles.noteInfo}>
         <Text style={styles.noteName}>{name}</Text>
         <Text style={styles.detail}>{date}</Text>
       </View>
 
       <Text style={styles.detail}>{length}</Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -32,6 +38,9 @@ const styles = StyleSheet.create({
   },
   noteInfo: {
     flex: 1,
+  },
+  selectedCard: {
+    backgroundColor: '#E2ECFC',
   },
   noteName: {
     color: '#182133',
