@@ -15,8 +15,8 @@ CRUD stands for **Create, Read, Update, and Delete**. In this app, that means re
 ## Build plan
 
 - [x] Section 1 · Set up the Expo project and write the README.
-- [ ] Section 2 · Build the voice journal screen with a list and a clear Record button.
-- [ ] Section 3 · Build the glass speaker screen, ask for microphone permission, and record audio with a timer.
+- [x] Section 2 · Build the voice journal screen with a list and a clear Record button.
+- [x] Section 3 · Build the glass speaker screen, ask for microphone permission, and record audio with a timer.
 - [ ] Save recordings on the device and show their date and time, even after restarting the app.
 - [ ] Add playback with play, pause, a progress control, and the total duration.
 - [ ] Let users rename recordings, search by name, and delete recordings.

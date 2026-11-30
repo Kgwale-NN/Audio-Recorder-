@@ -1,21 +1,36 @@
 import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, TextInput } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { formatDuration, RecordingScreen } from '../recording/RecordingScreen';
+import type { RecordedAudio } from '../recording/RecordingScreen';
 import { VoiceNoteCard } from './components/VoiceNoteCard';
 
-const sampleNotes = [
-    { id: '1', name: 'Morning thoughts', date: '30 Nov 2026', length: '0:42' },
-    { id: '2', name: 'Weekend ideas', date: '29 Nov 2026', length: '1:15' },
-];
+type VoiceNote = RecordedAudio & { name: string };
+
+const dateFormat = new Intl.DateTimeFormat('en-ZA', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+});
 
 export default function VoiceJournalScreen(){
 
     const [search, setSearch] = useState('');
+    const [showRecording, setShowRecording] = useState(false);
+    const [notes, setNotes] = useState<VoiceNote[]>([]);
     const searchText = search.trim().toLowerCase();
-    const visibleNotes = sampleNotes.filter((note) =>
+    const visibleNotes = notes.filter((note) =>
         note.name.toLowerCase().includes(searchText)
     );
+
+    function saveRecording(audio: RecordedAudio) {
+        setNotes((currentNotes) => [
+            { ...audio, name: `Recording ${currentNotes.length + 1}` },
+            ...currentNotes,
+        ]);
+        setSearch('');
+        setShowRecording(false);
+    }
 
     return (
         <SafeAreaProvider>
@@ -39,27 +54,37 @@ export default function VoiceJournalScreen(){
                 <FlatList
                     style={styles.list}
                     data={visibleNotes}
-                    keyExtractor={(note) => note.id}
+                    keyExtractor={(note) => note.uri}
                     keyboardShouldPersistTaps="handled"
                     ListEmptyComponent={
-                        <Text style={styles.detail}>No recordings match your search.</Text>
+                        <Text style={styles.detail}>
+                            {searchText
+                                ? 'No recordings match your search.'
+                                : 'No recordings yet. Tap Record to make your first voice note.'}
+                        </Text>
                     }
                     renderItem={({ item }) => (
                         <VoiceNoteCard
                             name={item.name}
-                            date={item.date}
-                            length={item.length}
+                            date={dateFormat.format(item.createdAt)}
+                            length={formatDuration(item.durationMillis)}
                         />
                     )}
                 />
 
                 <Pressable
                     accessibilityRole="button"
-                    onPress={() => Alert.alert('Recording comes in Section 3')}
+                    onPress={() => setShowRecording(true)}
                     style={styles.recordButton}
                 >
                     <Text style={styles.recordLabel}>Record</Text>
                 </Pressable>
+                {showRecording && (
+                    <RecordingScreen
+                        onClose={() => setShowRecording(false)}
+                        onSave={saveRecording}
+                    />
+                )}
             </SafeAreaView>
         </SafeAreaProvider>
     );
