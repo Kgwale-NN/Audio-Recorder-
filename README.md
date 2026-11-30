@@ -2,7 +2,7 @@
 
 A digital voice journal for thoughts, reminders, and ideas I want to hear again.
 
-**Android download** · [Open the APK folder on Google Drive](https://drive.google.com/drive/folders/1P-cO6PGHFftelDeRewcDEI-Mj4vizmH-?usp=drive_link)
+**Android download** · [Install with Expo](https://expo.dev/accounts/nyakalo/projects/audio-recorder/builds/2ef1ba25-b5f5-4a73-9dc0-4519a48140ad) · [Open the APK folder on Google Drive](https://drive.google.com/drive/folders/1P-cO6PGHFftelDeRewcDEI-Mj4vizmH-?usp=drive_link)
 
 ## The story
 
