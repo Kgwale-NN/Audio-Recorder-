@@ -29,15 +29,16 @@ const recordingOptions = {
 
 type RecordingScreenProps = {
   onClose: () => void;
-  onSave: (audio: RecordedAudio) => void;
+  onSave: (audio: RecordedAudio) => Promise<void>;
 };
 
 export function RecordingScreen({ onClose, onSave }: RecordingScreenProps) {
   const recorder = useAudioRecorder(recordingOptions);
   const status = useAudioRecorderState(recorder, 100);
   const startedAt = useRef<Date | null>(null);
+  const finishedAudio = useRef<RecordedAudio | null>(null);
   const busy = useRef(false);
-  const [phase, setPhase] = useState<'ready' | 'starting' | 'recording' | 'saving'>('ready');
+  const [phase, setPhase] = useState<'ready' | 'starting' | 'recording' | 'saving' | 'retrySave'>('ready');
   const [message, setMessage] = useState('');
 
   async function startRecording() {
@@ -78,16 +79,23 @@ export function RecordingScreen({ onClose, onSave }: RecordingScreenProps) {
     setMessage('');
 
     try {
-      const durationMillis = Math.max(status.durationMillis, recorder.getStatus().durationMillis);
-      await recorder.stop();
-      const uri = recorder.uri;
-      if (!uri) throw new Error('Recording file is missing');
+      if (!finishedAudio.current) {
+        const durationMillis = Math.max(status.durationMillis, recorder.getStatus().durationMillis);
+        await recorder.stop();
+        const uri = recorder.uri;
+        if (!uri) throw new Error('Recording file is missing');
+        finishedAudio.current = { uri, durationMillis, createdAt };
+        await setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+      }
+      await onSave(finishedAudio.current);
       startedAt.current = null;
-      await setAudioModeAsync({ allowsRecording: false }).catch(() => {});
-      onSave({ uri, durationMillis, createdAt });
-    } catch {
+      finishedAudio.current = null;
+    } catch (error) {
+      console.warn('Could not save the voice note:', error);
       setMessage('Could not save the recording. Please try again.');
-      if (recorder.getStatus().isRecording) {
+      if (finishedAudio.current) {
+        setPhase('retrySave');
+      } else if (recorder.getStatus().isRecording) {
         setPhase('recording');
       } else {
         startedAt.current = null;
@@ -110,6 +118,7 @@ export function RecordingScreen({ onClose, onSave }: RecordingScreenProps) {
     starting: 'Starting…',
     recording: 'Stop & Save',
     saving: 'Saving…',
+    retrySave: 'Retry save',
   }[phase];
 
   return (
@@ -123,7 +132,9 @@ export function RecordingScreen({ onClose, onSave }: RecordingScreenProps) {
           <View style={styles.center}>
             <GlassSpeaker metering={isRecording ? status.metering : undefined} />
             <Text style={styles.timer}>
-              {phase === 'ready' ? '00:00' : formatDuration(status.durationMillis).padStart(5, '0')}
+              {phase === 'ready'
+                ? '00:00'
+                : formatDuration(finishedAudio.current?.durationMillis ?? status.durationMillis).padStart(5, '0')}
             </Text>
             {message ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : null}
           </View>
@@ -132,7 +143,7 @@ export function RecordingScreen({ onClose, onSave }: RecordingScreenProps) {
             accessibilityRole="button"
             accessibilityState={{ disabled: isBusy }}
             disabled={isBusy}
-            onPress={isRecording ? stopAndSave : startRecording}
+            onPress={isRecording || phase === 'retrySave' ? stopAndSave : startRecording}
             style={styles.button}
           >
             <Text style={styles.buttonLabel}>{buttonLabel}</Text>

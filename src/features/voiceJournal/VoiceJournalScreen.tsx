@@ -1,33 +1,48 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { FlatList, Pressable, StyleSheet, Text, TextInput } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { formatDuration, RecordingScreen } from '../recording/RecordingScreen';
 import type { RecordedAudio } from '../recording/RecordingScreen';
 import { VoiceNoteCard } from './components/VoiceNoteCard';
-
-type VoiceNote = RecordedAudio & { name: string };
+import { loadVoiceNotes, storeVoiceNote } from './voiceNoteStorage';
+import type { VoiceNote } from './voiceNoteStorage';
 
 const dateFormat = new Intl.DateTimeFormat('en-ZA', {
     dateStyle: 'medium',
     timeStyle: 'short',
 });
 
-export default function VoiceJournalScreen(){
+export default function VoiceJournalScreen() {
 
     const [search, setSearch] = useState('');
     const [showRecording, setShowRecording] = useState(false);
     const [notes, setNotes] = useState<VoiceNote[]>([]);
+    const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const searchText = search.trim().toLowerCase();
     const visibleNotes = notes.filter((note) =>
         note.name.toLowerCase().includes(searchText)
     );
 
-    function saveRecording(audio: RecordedAudio) {
-        setNotes((currentNotes) => [
-            { ...audio, name: `Recording ${currentNotes.length + 1}` },
-            ...currentNotes,
-        ]);
+    useEffect(() => {
+        let active = true;
+        loadVoiceNotes().then((savedNotes) => {
+            if (!active) return;
+            setNotes(savedNotes);
+            setLoadState('ready');
+        }).catch(() => {
+            if (active) setLoadState('error');
+        });
+        return () => {
+            active = false;
+        };
+    }, [loadAttempt]);
+
+    async function saveRecording(audio: RecordedAudio) {
+        const note = { ...audio, name: `Recording ${notes.length + 1}` };
+        await storeVoiceNote(note);
+        setNotes((currentNotes) => [note, ...currentNotes]);
         setSearch('');
         setShowRecording(false);
     }
@@ -58,9 +73,11 @@ export default function VoiceJournalScreen(){
                     keyboardShouldPersistTaps="handled"
                     ListEmptyComponent={
                         <Text style={styles.detail}>
-                            {searchText
+                            {loadState === 'loading' && 'Loading recordings…'}
+                            {loadState === 'error' && 'Could not load your recordings.'}
+                            {loadState === 'ready' && (searchText
                                 ? 'No recordings match your search.'
-                                : 'No recordings yet. Tap Record to make your first voice note.'}
+                                : 'No recordings yet. Tap Record to make your first voice note.')}
                         </Text>
                     }
                     renderItem={({ item }) => (
@@ -74,10 +91,20 @@ export default function VoiceJournalScreen(){
 
                 <Pressable
                     accessibilityRole="button"
-                    onPress={() => setShowRecording(true)}
+                    disabled={loadState === 'loading'}
+                    onPress={() => {
+                        if (loadState === 'error') {
+                            setLoadState('loading');
+                            setLoadAttempt((attempt) => attempt + 1);
+                            return;
+                        }
+                        setShowRecording(true);
+                    }}
                     style={styles.recordButton}
                 >
-                    <Text style={styles.recordLabel}>Record</Text>
+                    <Text style={styles.recordLabel}>
+                        {loadState === 'error' ? 'Retry' : 'Record'}
+                    </Text>
                 </Pressable>
                 {showRecording && (
                     <RecordingScreen
