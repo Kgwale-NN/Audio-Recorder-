@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "audio-recorder",
+    "name": "Audio Recorder",
     "slug": "audio-recorder",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,19 +15,32 @@
       ]
     ],
     "ios": {
+      "bundleIdentifier": "com.kgwale.audiorecorder",
       "supportsTablet": true
     },
     "android": {
+      "package": "com.kgwale.audiorecorder",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "5d997b4d-0870-49b4-94b4-b8475e8492b9"
+      }
     }
   }
 }

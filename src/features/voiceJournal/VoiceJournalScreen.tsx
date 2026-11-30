@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { FlatList, Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { formatDuration, RecordingScreen } from '../recording/RecordingScreen';
 import type { RecordedAudio } from '../recording/RecordingScreen';
+import { SupportScreen } from '../support/SupportScreen';
 import { VoiceNoteCard } from './components/VoiceNoteCard';
 import { PlaybackBar } from './components/PlaybackBar';
 import { deleteVoiceNote, loadVoiceNotes, renameVoiceNote, storeVoiceNote } from './voiceNoteStorage';
@@ -18,6 +19,7 @@ export default function VoiceJournalScreen() {
 
     const [search, setSearch] = useState('');
     const [showRecording, setShowRecording] = useState(false);
+    const [showSupport, setShowSupport] = useState(false);
     const [notes, setNotes] = useState<VoiceNote[]>([]);
     const [selectedNote, setSelectedNote] = useState<VoiceNote | null>(null);
     const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -69,9 +71,17 @@ export default function VoiceJournalScreen() {
             <SafeAreaView style={styles.screen}>
                 <StatusBar style="dark" />
 
-                <Text accessibilityRole="header" style={styles.title}>
-                    Voice Journal
-                </Text>
+                <View style={styles.header}>
+                    <Text accessibilityRole="header" style={styles.title}>Voice Journal</Text>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Help and feedback"
+                        onPress={() => setShowSupport(true)}
+                        style={styles.helpButton}
+                    >
+                        <Text style={styles.helpLabel}>Help</Text>
+                    </Pressable>
+                </View>
 
                 <TextInput
                     accessibilityLabel="Search recordings"
@@ -142,6 +152,7 @@ export default function VoiceJournalScreen() {
                         onSave={saveRecording}
                     />
                 )}
+                {showSupport && <SupportScreen onClose={() => setShowSupport(false)} />}
             </SafeAreaView>
         </SafeAreaProvider>
     );
@@ -156,10 +167,28 @@ const styles = StyleSheet.create({
         paddingBottom: 12,
     },
     title: {
+        flex: 1,
         color: '#182133',
         fontSize: 36,
         fontWeight: '800',
+    },
+    header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
         marginBottom: 20,
+    },
+    helpButton: {
+        borderRadius: 22,
+        minHeight: 44,
+        justifyContent: 'center',
+        paddingHorizontal: 15,
+        backgroundColor: '#FFFFFFC9',
+    },
+    helpLabel: {
+        color: '#365C99',
+        fontSize: 15,
+        fontWeight: '700',
     },
     search: {
         minHeight: 50,
