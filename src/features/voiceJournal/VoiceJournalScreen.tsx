@@ -6,7 +6,7 @@ import { formatDuration, RecordingScreen } from '../recording/RecordingScreen';
 import type { RecordedAudio } from '../recording/RecordingScreen';
 import { VoiceNoteCard } from './components/VoiceNoteCard';
 import { PlaybackBar } from './components/PlaybackBar';
-import { loadVoiceNotes, storeVoiceNote } from './voiceNoteStorage';
+import { deleteVoiceNote, loadVoiceNotes, renameVoiceNote, storeVoiceNote } from './voiceNoteStorage';
 import type { VoiceNote } from './voiceNoteStorage';
 
 const dateFormat = new Intl.DateTimeFormat('en-ZA', {
@@ -42,11 +42,26 @@ export default function VoiceJournalScreen() {
     }, [loadAttempt]);
 
     async function saveRecording(audio: RecordedAudio) {
-        const note = { ...audio, name: `Recording ${notes.length + 1}` };
-        await storeVoiceNote(note);
+        let number = notes.length + 1;
+        while (notes.some((note) => note.name.toLowerCase() === `recording ${number}`)) {
+            number += 1;
+        }
+        const note = await storeVoiceNote({ ...audio, name: `Recording ${number}` });
         setNotes((currentNotes) => [note, ...currentNotes]);
         setSearch('');
         setShowRecording(false);
+    }
+
+    async function renameRecording(note: VoiceNote, name: string) {
+        const renamed = await renameVoiceNote(note, name);
+        setNotes((current) => current.map((item) => item.uri === note.uri ? renamed : item));
+        setSelectedNote((current) => current?.uri === note.uri ? renamed : current);
+    }
+
+    function deleteRecording(note: VoiceNote) {
+        deleteVoiceNote(note);
+        setNotes((current) => current.filter((item) => item.uri !== note.uri));
+        setSelectedNote((current) => current?.uri === note.uri ? null : current);
     }
 
     return (
@@ -98,6 +113,8 @@ export default function VoiceJournalScreen() {
                         key={selectedNote.uri}
                         note={selectedNote}
                         onClose={() => setSelectedNote(null)}
+                        onRename={(name) => renameRecording(selectedNote, name)}
+                        onDelete={() => deleteRecording(selectedNote)}
                     />
                 )}
 

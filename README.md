@@ -19,7 +19,7 @@ CRUD stands for **Create, Read, Update, and Delete**. In this app, that means re
 - [x] Section 3 · Build the glass speaker screen, ask for microphone permission, and record audio with a timer.
 - [x] Section 4 · Save recordings on the device and show their date and time, even after restarting the app.
 - [x] Section 5 · Add playback with play, pause, a progress control, and the total duration.
-- [ ] Let users rename recordings, search by name, and delete recordings.
+- [x] Section 6 · Let users rename recordings, search by name, and delete recordings.
 - [ ] Add a way to get help and send feedback. Test offline and prepare an installable build.
 
 Cloud backup and extra settings are optional.

@@ -40,11 +40,21 @@ export async function loadVoiceNotes(): Promise<VoiceNote[]> {
     const directory = journalDirectory();
     if (!directory.exists) return [];
 
+    for (const entry of directory.list()) {
+        if (entry instanceof File && entry.name.endsWith('.json.bak')) {
+            const original = new File(directory, entry.name.slice(0, -4));
+            if (original.exists) entry.delete();
+            else await entry.move(original);
+        }
+    }
+
     const files = directory.list().filter(
         (entry): entry is File => entry instanceof File && entry.name.endsWith('.json')
     );
     const notes = await Promise.all(files.map(readVoiceNote));
-    return notes.sort((first, second) => second.createdAt.getTime() - first.createdAt.getTime());
+    return notes
+        .filter((note) => new File(note.uri).exists)
+        .sort((first, second) => second.createdAt.getTime() - first.createdAt.getTime());
 }
 
 async function keepAudioInDocuments(uri: string) {
@@ -81,7 +91,7 @@ export async function storeVoiceNote(note: VoiceNote) {
     const directory = journalDirectory();
     directory.create({ idempotent: true });
     const savedFile = new File(directory, `${audio.name}.json`);
-    if (savedFile.exists) return;
+    if (savedFile.exists) return { ...note, uri: audio.uri };
 
     const temporaryFile = new File(directory, `${audio.name}.tmp`);
     const stored: StoredVoiceNote = {
@@ -93,4 +103,44 @@ export async function storeVoiceNote(note: VoiceNote) {
 
     await temporaryFile.write(JSON.stringify(stored));
     await temporaryFile.move(savedFile);
+    return { ...note, uri: audio.uri };
+}
+
+export async function renameVoiceNote(note: VoiceNote, name: string): Promise<VoiceNote> {
+    const audio = new File(note.uri);
+    const directory = journalDirectory();
+    const metadataName = `${audio.name}.json`;
+    const metadata = new File(directory, metadataName);
+    const stored: StoredVoiceNote = JSON.parse(await metadata.text());
+    const pending = new File(directory, `${audio.name}.tmp`);
+    const backup = new File(directory, `${metadataName}.bak`);
+
+    await pending.write(JSON.stringify({ ...stored, name }));
+    await metadata.move(backup, { overwrite: true });
+    const destination = new File(directory, metadataName);
+    try {
+        await pending.move(destination);
+    } catch (error) {
+        if (!destination.exists) await backup.move(destination);
+        throw error;
+    }
+
+    try {
+        backup.delete();
+    } catch {
+        // The next load can remove the backup after the new name has been saved.
+    }
+    return { ...note, name };
+}
+
+export function deleteVoiceNote(note: VoiceNote) {
+    const audio = new File(note.uri);
+    const metadata = new File(journalDirectory(), `${audio.name}.json`);
+    if (audio.exists) audio.delete();
+    try {
+        if (metadata.exists) metadata.delete();
+    } catch (error) {
+        // Notes with missing audio are hidden when the journal loads.
+        console.warn('Could not remove deleted recording details:', error);
+    }
 }
